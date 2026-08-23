@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.lab05.model.Article
 import com.example.lab05.data.ArticleRepository
 import com.example.lab05.ui.components.MediumArticle
 import com.example.lab05.ui.components.MediumTopBar
@@ -30,7 +31,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.text.style.TextAlign
 
-@Preview(showSystemUi = true, device = "spec:width=1080px,height=2340px,dpi=440,cutout=double")
 @Composable
 fun FeedScreen(
     modifier: Modifier = Modifier
@@ -47,27 +47,51 @@ fun FeedScreen(
             "Destacados" -> article.isFeatured
             else -> true
         }
-        val matchesSearch = article.title.contains(
-            other = searchQuery,
-            ignoreCase = true
-        ) || article.author.contains(
+        val matchesSearch = article.title.contains(other = searchQuery, ignoreCase = true) || article.author.contains(
             other = searchQuery,
             ignoreCase = true
         )
         val matchesReadingTime = !showShortReadsOnly || article.readingMinutes <= 5
         matchesTab && matchesSearch && matchesReadingTime
     }
-    val countResult = visibleArticles.size
-    Column(
+    FeedContent(
+        visibleArticles = visibleArticles,
+        searchQuery = searchQuery,
+        onSearchQueryChange = { searchQuery = it },
+        showShortReadsOnly = showShortReadsOnly,
+        onShortReadsOnlyChange = { showShortReadsOnly = it },
+        selectedTab = selectedTab,
+        onTabSelected = { selectedTab = it },
+        applauseCount = applauseCounter,
+        onApplaud = { applauseCounter++ },
         modifier = modifier
             .fillMaxWidth()
             // Se usó IA para buscar formas de cómo escrolear sin usal lazy columms
             .verticalScroll(rememberScrollState())
+    )
+}
+
+@Composable
+fun FeedContent(
+    visibleArticles: List<Article>,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    showShortReadsOnly: Boolean,
+    onShortReadsOnlyChange: (Boolean) -> Unit,
+    selectedTab: String,
+    onTabSelected: (String) -> Unit,
+    applauseCount: Int,
+    onApplaud: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val countResult = visibleArticles.size
+    Column(
+        modifier = modifier
     ) {
         MediumTopBar()
         MediumTabs(
             selectedTab = selectedTab,
-            onTabSelected = { newTab -> selectedTab = newTab }
+            onTabSelected = onTabSelected
         )
         Box(
             modifier = Modifier
@@ -77,7 +101,7 @@ fun FeedScreen(
         ) {}
         OutlinedTextField(
             value = searchQuery,
-            onValueChange = { newQuery -> searchQuery = newQuery },
+            onValueChange = onSearchQueryChange,
             modifier = Modifier.fillMaxWidth()
                 .padding(
                     horizontal = 16.dp,
@@ -96,7 +120,7 @@ fun FeedScreen(
         ) {
             Switch(
                 checked = showShortReadsOnly,
-                onCheckedChange = { isChecked -> showShortReadsOnly = isChecked}
+                onCheckedChange = onShortReadsOnlyChange
             )
             Text(
                 text = "Solo lecturas cortas",
@@ -104,12 +128,10 @@ fun FeedScreen(
                     .weight(1f)
             )
             TextButton(
-                onClick = {
-                    applauseCounter++
-                }
+                onClick = onApplaud
             ) {
                 Text(
-                    text = "Aplaudir · $applauseCounter"
+                    text = "Aplaudir · $applauseCount"
                 )
             }
         }
@@ -162,4 +184,42 @@ fun FeedScreen(
            }
        }
     }
+}
+
+@Preview(name = "Feed con resultados", showBackground = true, showSystemUi = true)
+@Composable
+fun FeedContentWithResultsPreview() {
+    val previewArticles = ArticleRepository
+        .getArticles()
+        .take(3)
+    FeedContent(
+        visibleArticles = previewArticles,
+        searchQuery = previewArticles
+            .firstOrNull()
+            ?.title
+            .orEmpty(),
+        onSearchQueryChange = {},
+        showShortReadsOnly = false,
+        onShortReadsOnlyChange = {},
+        selectedTab = "Para ti",
+        onTabSelected = {},
+        applauseCount = 3,
+        onApplaud = {}
+    )
+}
+
+@Preview(name = "Feed sin resultados", showBackground = true, showSystemUi = true)
+@Composable
+fun FeedContentEmptyPreview() {
+    FeedContent(
+        visibleArticles = emptyList(),
+        searchQuery = "Artículo inexistente",
+        onSearchQueryChange = {},
+        showShortReadsOnly = false,
+        onShortReadsOnlyChange = {},
+        selectedTab = "Para ti",
+        onTabSelected = {},
+        applauseCount = 0,
+        onApplaud = {}
+    )
 }
